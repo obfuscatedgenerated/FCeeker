@@ -1,10 +1,11 @@
 import {describe, it, expect} from "vitest";
 import {naive_sa_builder} from "../src/naive";
 import {array_comparator} from "../src/util";
+import {doubling_sa_builder} from "../src/doubling";
 
 const builders = {
     naive: naive_sa_builder,
-    // doubling: doubling_sa_builder,
+    doubling: doubling_sa_builder,
 };
 
 const to_codepoints = (text: string) =>
@@ -12,11 +13,11 @@ const to_codepoints = (text: string) =>
 
 const all_words = (alphabet: string[], max_length: number): string[] => {
     const words = [""];
-    let frontier = [""];
+    let words_of_length = [""];
 
     for (let length = 1; length <= max_length; length++) {
-        frontier = frontier.flatMap(prefix => alphabet.map(letter => prefix + letter));
-        words.push(...frontier);
+        words_of_length = words_of_length.flatMap(prefix => alphabet.map(letter => prefix + letter));
+        words.push(...words_of_length);
     }
 
     return words;
