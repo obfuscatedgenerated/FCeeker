@@ -1,0 +1,9 @@
+{
+  "name": "@fceeker/suffix-array",
+  "type": "module",
+  "scripts": {},
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {}
+}

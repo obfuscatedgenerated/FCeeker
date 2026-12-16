@@ -142,6 +142,8 @@ importers:
         specifier: ^1.0.10
         version: 1.0.10
 
+  packages/suffix-array: {}
+
   scripts:
     dependencies:
       '@fceeker/core':
