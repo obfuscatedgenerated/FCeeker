@@ -1,22 +1,19 @@
 import {defineConfig} from "vitest/config";
 
+const subpackage = (name: string) => ({
+    test: {
+        name,
+        include: [`packages/${name}/test/**/*.test.ts`],
+        environment: "node",
+    },
+});
+
 export default defineConfig({
     test: {
         projects: [
-            {
-                test: {
-                    name: "core",
-                    include: ["packages/core/test/**/*.test.ts"],
-                    environment: "node",
-                },
-            },
-            {
-                test: {
-                    name: "parser-antlr",
-                    include: ["packages/parser-antlr/test/**/*.test.ts"],
-                    environment: "node",
-                },
-            },
+            subpackage("core"),
+            subpackage("parser-antlr"),
+            subpackage("suffix-array"),
             {
                 test: {
                     name: "integration",
