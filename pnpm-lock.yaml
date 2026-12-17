@@ -122,6 +122,9 @@ importers:
       '@fceeker/ast':
         specifier: workspace:*
         version: link:../ast
+      '@fceeker/suffix-array':
+        specifier: workspace:*
+        version: link:../suffix-array
       re2js:
         specifier: ^2.9.1
         version: 2.9.1
