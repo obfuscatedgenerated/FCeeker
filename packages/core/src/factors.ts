@@ -50,7 +50,7 @@ export const generate_assignments_from_list = function* (
     }
 }
 
-export const generate_assignments_from_generator = function* (
+export const generate_assignments_from_string_generator = function* (
     variables: string[],
     factor_gen: Generator<string>,
     base?: ReadonlyMap<string, string>

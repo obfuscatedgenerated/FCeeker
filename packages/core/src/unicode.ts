@@ -18,8 +18,9 @@ export interface UnicodeWord {
     // original text as a javascript utf-16 string
     text: string;
 
-    // the text as an array of codepoints, where each codepoint is a string (which may be multiple utf-16 code units)
+    // the text as a unique array of codepoints, where each codepoint is a string (which may be multiple utf-16 code units)
     as_codepoints: () => string[];
+    as_codepoint_values: () => Uint32Array;
 
     // the codepoint offset table, where codepoint_offsets[i] is the utf-16 offset of the i-th codepoint in the string
     codepoint_offsets: number[];
@@ -42,6 +43,7 @@ export const build_unicode_word = (text: string): UnicodeWord => {
     return {
         text,
         as_codepoints: () => Array.from(text),
+        as_codepoint_values: () => Uint32Array.from(text, char => char.codePointAt(0)!),
         codepoint_offsets,
         n_codepoints,
         substring: (start: number, end: number) => text.slice(codepoint_offsets[start], codepoint_offsets[end]),

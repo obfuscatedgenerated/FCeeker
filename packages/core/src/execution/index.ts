@@ -3,13 +3,14 @@ import {collect_free_variables, get_variable_value} from "../variables";
 import {word_equation_satisfies} from "./word_equation";
 import {
     factorise,
-    generate_assignments_from_generator,
+    generate_assignments_from_string_generator,
     generate_assignments_from_list, generate_assignments_from_spans,
     generate_factors
 } from "../factors";
 import {build_unicode_word, type UnicodeWord} from "../unicode";
 import {existential_quantifier_satisfies, universal_quantifier_satisfies} from "./quantifiers";
 import {compile_regular_expr} from "../regular_expr";
+import {SuffixArray} from "@fceeker/suffix-array";
 
 interface QueryResultBase {
     warnings: string[];
@@ -105,6 +106,9 @@ export const execute = (formula: FormulaNode, word: string | UnicodeWord, opts: 
         word = build_unicode_word(word);
     }
 
+    const sa = new SuffixArray(word.as_codepoint_values());
+    const factor_gen = sa.distinct_factors();
+
     const free_vars = collect_free_variables(formula);
     //const factor_gen = generate_factors(word);
 
@@ -124,11 +128,15 @@ export const execute = (formula: FormulaNode, word: string | UnicodeWord, opts: 
 
     if (opts.progress_start) {
         // this loses precision for high numbers, but node-progress doesnt take bigint anyway
-        opts.progress_start(word.possible_factors ** free_vars.size);
+        //opts.progress_start(word.possible_factors ** free_vars.size);
+        opts.progress_start(sa.n_factors ** free_vars.size);
     }
 
-    //const assignment_gen = generate_assignments_from_generator(Array.from(free_vars), factor_gen);
-    const assignment_gen = generate_assignments_from_spans(Array.from(free_vars), word);
+    //const assignment_gen = generate_assignments_from_string_generator(Array.from(free_vars), factor_gen);
+    //const assignment_gen = generate_assignments_from_spans(Array.from(free_vars), word);
+    // TODO: assignment generator that generates assignments from the span form sa.distinct_factors gives
+    // for now just unwrap the generator to a list and use map (uses more memory and needs upfront work so not ideal!)
+    const assignment_gen = generate_assignments_from_list(Array.from(free_vars), Array.from(factor_gen).map(span => word.substring(span.start, span.start + span.length)));
 
     const output = new Set<ReadonlyMap<string, string>>();
     const seen_assignments = new Set<string>;
