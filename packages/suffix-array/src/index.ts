@@ -1,16 +1,18 @@
-import {naive_sa_builder} from "./naive";
-import {doubling_sa_builder} from "./doubling";
-
-type Builder = (codepoints: Uint32Array) => number[];
+import {doubling_sa_builder, type SABuilder} from "./sa_builder";
+import {type LCPBuilder, naive_lcp_builder} from "./lcp_builder";
 
 export class SuffixArray {
     readonly #codepoints: Uint32Array;
     readonly #suffixes: number[];
-    // TODO lcp
+    readonly #lcp: number[];
 
-    constructor(codepoints: Uint32Array, builder: Builder = doubling_sa_builder) {
+    constructor(codepoints: Uint32Array, builders: {sa: SABuilder, lcp: LCPBuilder} = {
+        sa: doubling_sa_builder,
+        lcp: naive_lcp_builder
+    }) {
         this.#codepoints = codepoints;
-        this.#suffixes = builder(codepoints);
+        this.#suffixes = builders.sa(codepoints);
+        this.#lcp = builders.lcp(this.#suffixes, codepoints);
     }
 
     get suffixes() {
@@ -19,5 +21,9 @@ export class SuffixArray {
 
     get codepoints() {
         return this.#codepoints;
+    }
+
+    get lcp() {
+        return this.#lcp;
     }
 }

@@ -1,27 +1,8 @@
 import {describe, it, expect} from "vitest";
-import {naive_sa_builder} from "../src/naive";
+import * as builders from "../src/sa_builder";
+import {naive_sa_builder} from "../src/sa_builder";
 import {array_comparator} from "../src/util";
-import {doubling_sa_builder} from "../src/doubling";
-
-const builders = {
-    naive: naive_sa_builder,
-    doubling: doubling_sa_builder,
-};
-
-const to_codepoints = (text: string) =>
-    Uint32Array.from(Array.from(text, char => char.codePointAt(0)!));
-
-const all_words = (alphabet: string[], max_length: number): string[] => {
-    const words = [""];
-    let words_of_length = [""];
-
-    for (let length = 1; length <= max_length; length++) {
-        words_of_length = words_of_length.flatMap(prefix => alphabet.map(letter => prefix + letter));
-        words.push(...words_of_length);
-    }
-
-    return words;
-};
+import {small_words, to_codepoints} from "./helpers";
 
 const golden_cases: [string, number[]][] = [
     ["", []],
@@ -32,12 +13,6 @@ const golden_cases: [string, number[]][] = [
     ["abcabc", [3, 0, 4, 1, 5, 2]],
     ["mississippi", [10, 7, 4, 1, 0, 9, 8, 6, 3, 5, 2]],
     ["a😀b", [0, 2, 1]],
-];
-
-const small_words = [
-    ...all_words(["a", "b"], 8),
-    ...all_words(["a", "b", "c"], 5),
-    "😀a😀", "a😀a😀", "\uFFFF😀", "😀\uFFFF",
 ];
 
 describe.each(Object.entries(builders))("%s builder", (_name, builder) => {

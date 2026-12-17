@@ -1,4 +1,4 @@
-import {suffix_comparator} from "./util";
+import {suffix_comparator} from "../util";
 
 export const naive_sa_builder = (codepoints: Uint32Array) => {
     const n = codepoints.length;
