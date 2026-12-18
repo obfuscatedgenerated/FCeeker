@@ -41,6 +41,8 @@ if (!parsed.success) {
     process.exit(1);
 }
 
+console.log("Preparing...");
+
 let bar: ProgressBar | null = null;
 let found = 0;
 const output = execute(parsed.ast, input_word, {

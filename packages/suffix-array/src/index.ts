@@ -29,7 +29,7 @@ export class SuffixArray {
 
     *distinct_factors() {
         // empty word
-        yield {start: 0, length: 0};
+        yield {start: 0, size: 0};
 
         const n = this.#codepoints.length;
 
@@ -41,7 +41,7 @@ export class SuffixArray {
 
             // iterate all prefixes of the current suffix
             for (let factor_length = suffix_lcp + 1; factor_length <= suffix_length; factor_length++) {
-                yield {start: suffix_start, length: factor_length};
+                yield {start: suffix_start, size: factor_length};
             }
         }
     }

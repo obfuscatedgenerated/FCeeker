@@ -1,4 +1,5 @@
 import type {UnicodeWord} from "./unicode";
+import type {SuffixArray} from "@fceeker/suffix-array";
 
 export const factorise = (word: UnicodeWord) => {
     const factor_set = new Set<string>([""]);
@@ -130,80 +131,116 @@ export const generate_assignments_from_string_generator = function* (
     }
 }
 
-interface VarCounter {
-    start: number;
-    size: number;
+interface FactorCounter {
+    // moves to the next factor, returning whether it wrapped back to the first (the empty word)
+    increment: () => boolean;
+    // the current factor as a string
+    value: () => string;
 }
 
-export const generate_assignments_from_spans = function* (
+// the odometer: the first variable steps every row, the next steps each time the previous wraps, and so on
+const generate_assignments_from_counters = function* (
     variables: string[],
-    word: UnicodeWord,
+    make_counter: () => FactorCounter,
     base?: ReadonlyMap<string, string>
 ): Generator<ReadonlyMap<string, string>> {
-    // TODO: skip duplicates via canonical check
-
-    // for each variable, track a start and size counter
-    const var_counters: VarCounter[] = variables.map(() => ({
-        start: 0,
-        size: 0
-    }));
-
-    // increments a single counter, returning whether it wrapped around
-    const increment_counter = (counter: VarCounter): boolean => {
-        if (counter.size === 0) {
-            counter.start = 0;
-
-            if (word.n_codepoints === 0) {
-                return true;
-            }
-
-            counter.size = 1;
-            return false;
-        }
-
-        if (++counter.start + counter.size > word.n_codepoints) {
-            counter.start = 0;
-            if (++counter.size > word.n_codepoints) {
-                counter.size = 0;
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // increment the first variable, if it wraps around then increment the second, etc, returning whether the last variable wrapped around (meaning all variables are tested)
-    const increment_variables = (): boolean => {
-        for (let variable_idx = 0; variable_idx < variables.length; variable_idx++) {
-            const wrapped = increment_counter(var_counters[variable_idx]!);
-            if (!wrapped) {
-                // it didn't wrap, so must still be mid-cycle, therefore nothing else to do
-                return false;
-            }
-        }
-
-        // all wrapped, meaning the last wrapped
-        return true;
-    }
+    const counters = variables.map(() => make_counter());
 
     while (true) {
         const assignments = new Map<string, string>(base);
-
-        // take current assignment
         for (let variable_idx = 0; variable_idx < variables.length; variable_idx++) {
-            const var_name = variables[variable_idx]!;
-            const counter = var_counters[variable_idx]!;
-            assignments.set(var_name, word.substring(counter.start, counter.start + counter.size));
+            assignments.set(variables[variable_idx]!, counters[variable_idx]!.value());
         }
 
         yield assignments;
 
-        const done = increment_variables();
-        if (done) {
-            break;
+        // every counter wrapping means every combination has been yielded
+        let all_wrapped = true;
+        for (const counter of counters) {
+            if (!counter.increment()) {
+                all_wrapped = false;
+                break;
+            }
+        }
+
+        if (all_wrapped) {
+            return;
         }
     }
-}
+};
 
+// steps through every span in order (empty word, then all length-1 spans, then length 2, ...), duplicates included
+const make_span_counter = (word: UnicodeWord): FactorCounter => {
+    const n = word.n_codepoints;
 
-// TODO: suffix arrays and LCP
+    // size 0 means the counter is on the empty word
+    let start = 0;
+    let size = 0;
+
+    return {
+        increment: () => {
+            if (size === 0) {
+                if (n === 0) {
+                    return true;
+                }
+
+                start = 0;
+                size = 1;
+                return false;
+            }
+
+            start++;
+
+            // past the last start for this size, so move to the first span of the next size
+            if (start + size > n) {
+                start = 0;
+                size++;
+
+                if (size > n) {
+                    size = 0;
+                    return true;
+                }
+            }
+
+            return false;
+        },
+        value: () => word.substring(start, start + size),
+    };
+};
+
+export const generate_assignments_from_word_spans = (
+    variables: string[],
+    word: UnicodeWord,
+    base?: ReadonlyMap<string, string>
+) => generate_assignments_from_counters(variables, () => make_span_counter(word), base);
+
+export type SpanGenerator = Generator<{start: number, size: number}>;
+
+// steps through each distinct factor once, starting from the empty word
+const make_generator_counter = (word: UnicodeWord, make_generator: () => SpanGenerator): FactorCounter => {
+    let factors = make_generator();
+    let current = factors.next().value!;
+
+    return {
+        increment: () => {
+            const next = factors.next();
+            if (!next.done) {
+                current = next.value;
+                return false;
+            }
+
+            // ran out, so start a fresh pass from the empty word
+            factors = make_generator();
+            current = factors.next().value!;
+            return true;
+        },
+        value: () => word.substring(current.start, current.start + current.size),
+    };
+};
+
+export const generate_assignments_from_span_gen = (
+    variables: string[],
+    word: UnicodeWord,
+    make_generator: () => SpanGenerator,
+    base?: ReadonlyMap<string, string>
+) => generate_assignments_from_counters(variables, () => make_generator_counter(word, make_generator), base);
